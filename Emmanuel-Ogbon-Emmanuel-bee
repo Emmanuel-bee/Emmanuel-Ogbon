@@ -1,0 +1,67 @@
+import os
+import time
+
+class DuplicateVisitorError(Exception):
+    """Raised when the same visitor tries to re-enter immediately."""
+    pass
+
+class TooSoonVisitorError(Exception):
+    """Raised when a new visitor tries to enter before 5 minutes have passed since the last one."""
+    pass
+
+def add_visitor(visitor_name):
+    file_path = 'visitors.txt'
+    
+    # Ensure the file exists
+    if not os.path.exists(file_path):
+        with open(file_path, 'w') as file:
+            pass  # create an empty file
+
+    try:
+        current_time = time.time()
+
+        # Read the last line to check last visitor
+        with open(file_path, 'r') as file:
+            lines = file.readlines()
+        
+        if lines:
+            last_line = lines[-1].strip()
+            last_name, last_timestamp_str = last_line.split(' - ')
+            last_timestamp = float(last_timestamp_str)
+
+            # Check if it's the same visitor
+            if visitor_name.strip().lower() == last_name.strip().lower():
+                raise DuplicateVisitorError(f"Visitor '{visitor_name}' has already entered recently.")
+
+            # Check if 5 minutes (300 seconds) have passed
+            if current_time - last_timestamp < 300:
+                remaining_time = int(300 - (current_time - last_timestamp))
+                raise TooSoonVisitorError(f"Please wait {remaining_time} more seconds before the next visitor can enter.")
+        
+        # If everything is fine, log the visitor
+        with open(file_path, 'a') as file:
+            file.write(f"{visitor_name} - {current_time}\n")
+
+        print(f"✅ Visitor '{visitor_name}' added at {time.ctime(current_time)}.")
+
+    except DuplicateVisitorError as e:
+        print(f"❌ {e}")
+
+    except TooSoonVisitorError as e:
+        print(f"⏳ {e}")
+
+    except Exception as e:
+        print(f"⚠️ An unexpected error occurred: {e}")
+
+def main():
+    try:
+        visitor_name = input("Enter visitor name: ").strip()
+        if not visitor_name:
+            print("❗ Name cannot be empty.")
+            return
+        add_visitor(visitor_name)
+    except KeyboardInterrupt:
+        print("\n👋 Program interrupted by user.")
+
+if __name__ == "__main__":
+    main()
